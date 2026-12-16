@@ -1,0 +1,133 @@
+{
+  "name": "@muhammadrizo-y/raycast-toolkit",
+  "version": "0.1.0",
+  "description": "Reusable components, actions, hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.",
+  "keywords": [
+    "raycast",
+    "raycast-extension",
+    "raycast-api",
+    "raycast-utils",
+    "react",
+    "components",
+    "hooks",
+    "icons",
+    "keyboard-shortcuts",
+    "markdown",
+    "wallpaper",
+    "typescript"
+  ],
+  "homepage": "https://github.com/muhammadrizo-y/raycast-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/muhammadrizo-y/raycast-toolkit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muhammadrizo-y/raycast-toolkit.git"
+  },
+  "license": "MIT",
+  "author": "muhammadrizo-y",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build:native:wallpaper": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File rust/build-wallpaper.ps1",
+    "build:embed:wallpaper": "node scripts/embed-wallpaper.mjs",
+    "build": "npm run clean && tsc",
+    "build:all": "npm run build:native:wallpaper && npm run build:embed:wallpaper && npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build:all && npm run test"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    "./actions": {
+      "types": "./dist/actions/index.d.ts",
+      "import": "./dist/actions/index.js",
+      "default": "./dist/actions/index.js"
+    },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "import": "./dist/components/index.js",
+      "default": "./dist/components/index.js"
+    },
+    "./date": {
+      "types": "./dist/date/index.d.ts",
+      "import": "./dist/date/index.js",
+      "default": "./dist/date/index.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks/index.d.ts",
+      "import": "./dist/hooks/index.js",
+      "default": "./dist/hooks/index.js"
+    },
+    "./icons": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.js",
+      "default": "./dist/icons/index.js"
+    },
+    "./keyboard": {
+      "types": "./dist/keyboard/index.d.ts",
+      "import": "./dist/keyboard/index.js",
+      "default": "./dist/keyboard/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts",
+      "import": "./dist/markdown/index.js",
+      "default": "./dist/markdown/index.js"
+    },
+    "./wallpaper": {
+      "types": "./dist/wallpaper/index.d.ts",
+      "import": "./dist/wallpaper/index.js",
+      "default": "./dist/wallpaper/index.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "actions": [
+        "dist/actions/index.d.ts"
+      ],
+      "components": [
+        "dist/components/index.d.ts"
+      ],
+      "date": [
+        "dist/date/index.d.ts"
+      ],
+      "hooks": [
+        "dist/hooks/index.d.ts"
+      ],
+      "icons": [
+        "dist/icons/index.d.ts"
+      ],
+      "keyboard": [
+        "dist/keyboard/index.d.ts"
+      ],
+      "markdown": [
+        "dist/markdown/index.d.ts"
+      ],
+      "wallpaper": [
+        "dist/wallpaper/index.d.ts"
+      ]
+    }
+  },
+  "sideEffects": false,
+  "peerDependencies": {
+    "@raycast/api": "^2.0.0",
+    "@raycast/utils": "^2.0.0",
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@raycast/api": "^2.14.1",
+    "@raycast/utils": "^2.0.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.0",
+    "prettier": "^3.10.1",
+    "react": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

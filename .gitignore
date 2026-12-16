@@ -1,0 +1,8 @@
+node_modules/
+dist/
+rust/wallpaper/target/
+.xwin-cache/
+*.tgz
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
