@@ -1,6 +1,6 @@
 {
   "name": "@muhammadrizo-y/raycast-toolkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reusable components, actions, hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.",
   "keywords": [
     "raycast",
@@ -27,6 +27,8 @@
   "license": "MIT",
   "author": "muhammadrizo-y",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "publishConfig": {
     "access": "public"
   },
@@ -45,6 +47,11 @@
     "CHANGELOG.md"
   ],
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
     "./actions": {
       "types": "./dist/actions/index.d.ts",
       "import": "./dist/actions/index.js",

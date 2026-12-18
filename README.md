@@ -14,18 +14,19 @@ The Windows wallpaper helper ships as prebuilt x64 and ARM64 executables inside 
 
 ## Import paths
 
-Import from a feature subpath to keep module boundaries explicit; the package does not expose a root barrel:
+Import from the package root to get every feature at once, or from a feature subpath to keep module boundaries explicit:
 
-| Feature                               | Import path                                  |
-| ------------------------------------- | -------------------------------------------- |
-| Actions (`Action$` and named exports) | `@muhammadrizo-y/raycast-toolkit/actions`    |
-| Components and accessory helpers      | `@muhammadrizo-y/raycast-toolkit/components` |
-| Date helpers                          | `@muhammadrizo-y/raycast-toolkit/date`       |
-| Hooks and state types                 | `@muhammadrizo-y/raycast-toolkit/hooks`      |
-| Application icons                     | `@muhammadrizo-y/raycast-toolkit/icons`      |
-| Keyboard shortcuts                    | `@muhammadrizo-y/raycast-toolkit/keyboard`   |
-| Markdown                              | `@muhammadrizo-y/raycast-toolkit/markdown`   |
-| Wallpaper                             | `@muhammadrizo-y/raycast-toolkit/wallpaper`  |
+| Feature                                               | Import path                                  |
+| ----------------------------------------------------- | -------------------------------------------- |
+| Everything                                            | `@muhammadrizo-y/raycast-toolkit`            |
+| Actions (`Action$` namespace and `DestructiveAction`) | `@muhammadrizo-y/raycast-toolkit/actions`    |
+| Components and accessory helpers                      | `@muhammadrizo-y/raycast-toolkit/components` |
+| Date helpers                                          | `@muhammadrizo-y/raycast-toolkit/date`       |
+| Hooks and state types                                 | `@muhammadrizo-y/raycast-toolkit/hooks`      |
+| Application icons                                     | `@muhammadrizo-y/raycast-toolkit/icons`      |
+| Keyboard shortcuts                                    | `@muhammadrizo-y/raycast-toolkit/keyboard`   |
+| Markdown                                              | `@muhammadrizo-y/raycast-toolkit/markdown`   |
+| Wallpaper                                             | `@muhammadrizo-y/raycast-toolkit/wallpaper`  |
 
 ## ListOrGrid
 
@@ -335,16 +336,7 @@ With a `cache` key the visibility survives across launches exactly like `layout`
 
 ## Action$
 
-`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` keep fixed titles and icons so they read the same everywhere; [`Action$.Paste`](#actionpaste) derives both from the frontmost application, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts.
-
-For the smallest bundle, import an individual action by name from `@muhammadrizo-y/raycast-toolkit/actions` instead of using the `Action$` namespace. The namespace is convenient, but static bundlers cannot tree-shake its members individually:
-
-```tsx
-import { ToggleLayout } from "@muhammadrizo-y/raycast-toolkit/actions";
-import { KeyboardShortcutCommon } from "@muhammadrizo-y/raycast-toolkit/keyboard";
-
-<ToggleLayout shortcut={KeyboardShortcutCommon.ToggleLayout} />;
-```
+`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. Its members are available only through `Action$` (there are no named convenience-action exports). What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` keep fixed titles and icons so they read the same everywhere; [`Action$.Paste`](#actionpaste) derives both from the frontmost application, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts.
 
 ### Action$.Paste
 
@@ -483,15 +475,20 @@ Outside `ListOrGrid`, an action missing `zoom` throws — it has nowhere to read
 
 `DestructiveAction` is the native `Action` with `style={Action.Style.Destructive}`. It takes every native `Action` prop (`title`, `icon`, `shortcut`, `onAction`, …) except `style`, which is fixed, plus:
 
-| Prop           | Type            | Default                           |
-| -------------- | --------------- | --------------------------------- |
-| `confirmAlert` | `Alert.Options` | none — `onAction` runs right away |
+| Prop           | Type                              | Default                           |
+| -------------- | --------------------------------- | --------------------------------- |
+| `confirmAlert` | `DestructiveActionConfirmOptions` | none — `onAction` runs right away |
 
-`confirmAlert` changes when `onAction` runs: the options are passed to the native `confirmAlert`, and `onAction` runs only if the user confirms. Without it, `onAction` runs right away like the native action's.
+`confirmAlert` changes when `onAction` runs: the alert is shown with the native `confirmAlert`, and `onAction` runs only if the user confirms. Without it, `onAction` runs right away like the native action's.
+
+The confirmation options mirror `Alert.Options`: `title` is required, and `icon`, `message`, `rememberUserChoice`, `primaryAction`, and `dismissAction` are optional. Two conveniences apply:
+
+- `primaryAction.style` defaults to `Alert.ActionStyle.Destructive` and can be overridden, while its `onAction` is always the component's `onAction`. When `primaryAction` is omitted, a destructive primary action titled `Confirm` is used.
+- `dismissAction` accepts all `Alert.ActionOptions` props (`title`, `style`, and `onAction`). When omitted, Raycast's default cancel action is used.
 
 ```tsx
 import { DestructiveAction } from "@muhammadrizo-y/raycast-toolkit/actions";
-import { Alert, Icon } from "@raycast/api";
+import { Icon } from "@raycast/api";
 
 <DestructiveAction
   title="Delete"
@@ -499,10 +496,7 @@ import { Alert, Icon } from "@raycast/api";
   confirmAlert={{
     title: "Delete Report.pdf?",
     message: "This cannot be undone.",
-    primaryAction: {
-      title: "Delete",
-      style: Alert.ActionStyle.Destructive,
-    },
+    primaryAction: { title: "Delete" },
   }}
   onAction={() => trash(file)}
 />;
