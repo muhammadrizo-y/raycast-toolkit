@@ -18,6 +18,29 @@ $arm64Sdk = if ($env:RAYCAST_WIN_ARM64_SDK) {
 } else {
     Join-Path $toolkitCache "xwin-aarch64"
 }
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME ".cargo" }
+$rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $HOME ".rustup" }
+
+function Set-EncodedRustFlags([string[]] $extraFlags) {
+    $flags = @(
+        "-C",
+        "target-feature=+crt-static",
+        "-C",
+        "link-arg=/Brepro",
+        "--remap-path-prefix",
+        "$repoRoot=/workspace",
+        "--remap-path-prefix",
+        "$cargoHome=/cargo",
+        "--remap-path-prefix",
+        "$rustupHome=/rustup"
+    ) + $extraFlags
+
+    # CARGO_ENCODED_RUSTFLAGS keeps paths with spaces intact and overrides both
+    # RUSTFLAGS and .cargo/config.toml.
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1f
+    Remove-Item Env:\RUSTFLAGS -ErrorAction SilentlyContinue
+}
 
 New-Item -ItemType Directory -Force $assets | Out-Null
 
@@ -59,10 +82,13 @@ function Get-Arm64Linker {
     return $linker.FullName
 }
 
+$previousEncodedRustFlags = $env:CARGO_ENCODED_RUSTFLAGS
 $previousRustFlags = $env:RUSTFLAGS
 $previousArm64Linker = $env:CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER
 
 try {
+    Set-EncodedRustFlags @()
+
     Push-Location $crate
     try {
         rustup target add x86_64-pc-windows-msvc
@@ -109,13 +135,21 @@ try {
         exit 0
     }
 
+    Set-EncodedRustFlags @(
+        "-C",
+        "link-arg=/ignore:4099",
+        "-C",
+        "link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'crt\lib\aarch64')",
+        "-C",
+        "link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'sdk\lib\um\aarch64')",
+        "-C",
+        "link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'sdk\lib\ucrt\aarch64')"
+    )
+
     Push-Location $crate
     try {
         rustup target add aarch64-pc-windows-msvc
         $env:CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER = $linker
-        # RUSTFLAGS overrides .cargo/config.toml, so keep +crt-static here and
-        # add the machine-specific xwin library paths for the linker.
-        $env:RUSTFLAGS = "$previousRustFlags -C target-feature=+crt-static -C link-arg=/ignore:4099 -C link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'crt\lib\aarch64') -C link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'sdk\lib\um\aarch64') -C link-arg=/LIBPATH:$(Join-Path $arm64Sdk 'sdk\lib\ucrt\aarch64')"
 
         cargo build --release --target aarch64-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) {
@@ -131,6 +165,12 @@ try {
         Remove-Item Env:\RUSTFLAGS -ErrorAction SilentlyContinue
     } else {
         $env:RUSTFLAGS = $previousRustFlags
+    }
+
+    if ($null -eq $previousEncodedRustFlags) {
+        Remove-Item Env:\CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue
+    } else {
+        $env:CARGO_ENCODED_RUSTFLAGS = $previousEncodedRustFlags
     }
 
     if ($null -eq $previousArm64Linker) {

@@ -622,14 +622,14 @@ Windows uses the native `IDesktopWallpaper` API for monitor targeting on Windows
 
 ### Wallpaper helper provenance
 
-The Windows helpers are compiled from the Rust source in [`rust/wallpaper`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/wallpaper) (dependencies pinned in `Cargo.lock`) by [`rust/build-wallpaper.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-wallpaper.ps1). [`.github/workflows/wallpaper.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/wallpaper.yml) builds both targets on `windows-latest` with Rust 1.98.0, checks the built bytes against the committed `assets/wallpaper/SHA256SUMS`, runs the build and tests, and uploads the executables plus `SHA256SUMS` as workflow artifacts. On `v*` tags it also attaches those files to the GitHub release.
+The Windows helpers are compiled from the Rust source in [`rust/wallpaper`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/wallpaper) (dependencies pinned in `Cargo.lock`) by [`rust/build-wallpaper.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-wallpaper.ps1). [`rust-toolchain.toml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust-toolchain.toml) pins Rust 1.98.0, and the script remaps local paths and passes `/Brepro` to the MSVC linker so builds are reproducible with the same Windows toolchain. [`.github/workflows/wallpaper.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/wallpaper.yml) builds both targets on `windows-latest` with Rust 1.98.0, checks the built bytes against the committed `assets/wallpaper/SHA256SUMS`, runs the build and tests, and uploads the executables plus `SHA256SUMS` as workflow artifacts. On `v*` tags it also attaches those files to the GitHub release.
 
 The npm package embeds the same executables as base64 and includes `assets/wallpaper/SHA256SUMS`. `npm run verify:wallpaper` checks the files before `prepublishOnly` embeds them, and the test suite asserts that both the committed executables and the embedded base64 decode to the hashes below. On a user's machine the selected helper is written under the extension's support directory at `raycast-toolkit/wallpaper/win32-x64.exe` or `win32-arm64.exe`, so its checksum can be checked against this table.
 
 | Helper            | Rust target               | SHA-256                                                            |
 | ----------------- | ------------------------- | ------------------------------------------------------------------ |
-| `win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `252c5208f4ba28d07cf757038be52cddb549280f673d3ab99ba5704a4c0f3189` |
-| `win32-arm64.exe` | `aarch64-pc-windows-msvc` | `f56110dd6126cc36ea9bd819a2e8d22b09ede3a128dbf2ac963b6e189d95109d` |
+| `win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `b08a04501870e371f803519d510499d74ecbb3ca0dd1f0c92783cb15f7e5ec52` |
+| `win32-arm64.exe` | `aarch64-pc-windows-msvc` | `2fd85f529c332cea2e025b409aae3fa5af73a8a397a0bda1937730ad1935b24d` |
 
 ## KeyboardShortcutCommon
 
@@ -676,4 +676,4 @@ npm test
 
 `npm run build:all` (and `prepublishOnly`) does not rebuild the native helpers: it verifies `assets/wallpaper/win32-*.exe` against `assets/wallpaper/SHA256SUMS`, regenerates the embedded base64 TypeScript from those files, and compiles with `tsc`. `npm run build` runs `tsc` only.
 
-To rebuild the helpers from Rust source yourself, use Windows with Rust (1.98.0), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` to compile both targets, regenerate `SHA256SUMS`, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.
+To rebuild the helpers from Rust source yourself, use Windows with the pinned Rust toolchain (installed automatically by rustup from `rust-toolchain.toml`), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` to compile both targets, regenerate `SHA256SUMS`, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.

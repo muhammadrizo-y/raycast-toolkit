@@ -55,15 +55,6 @@ jobs:
         shell: pwsh
         run: ./rust/build-wallpaper.ps1 -PrepareArm64Sdk
 
-      - name: Verify built helpers match committed SHA-256SUMS
-        run: npm run verify:wallpaper
-
-      - name: Verify embedded helpers and TypeScript build
-        run: npm run build:all
-
-      - name: Run tests
-        run: npm test
-
       - name: Stage release assets
         shell: pwsh
         run: |
@@ -79,6 +70,15 @@ jobs:
           name: wallpaper-helpers
           path: release-assets/
           if-no-files-found: error
+
+      - name: Verify built helpers match committed SHA-256SUMS
+        run: npm run verify:wallpaper
+
+      - name: Verify embedded helpers and TypeScript build
+        run: npm run build:all
+
+      - name: Run tests
+        run: npm test
 
   release:
     name: Attach helpers to GitHub release
