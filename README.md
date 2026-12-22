@@ -677,3 +677,5 @@ npm test
 `npm run build:all` (and `prepublishOnly`) does not rebuild the native helpers: it verifies `assets/wallpaper/win32-*.exe` against `assets/wallpaper/SHA256SUMS`, regenerates the embedded base64 TypeScript from those files, and compiles with `tsc`. `npm run build` runs `tsc` only.
 
 To rebuild the helpers from Rust source yourself, use Windows with the pinned Rust toolchain (installed automatically by rustup from `rust-toolchain.toml`), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` to compile both targets, regenerate `SHA256SUMS`, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.
+
+To release a new version, add its `CHANGELOG.md` section, update the version in `package.json` and `package-lock.json`, commit, and push a matching `v*` tag. The workflow builds and verifies the helpers, creates or updates the GitHub release with the matching changelog section, and attaches the executables and `SHA256SUMS`; publish the package with `npm publish`.

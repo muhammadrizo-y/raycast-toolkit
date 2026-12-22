@@ -88,19 +88,26 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: wallpaper-helpers
           path: release-assets
 
-      - name: Upload helpers and SHA256SUMS
+      - name: Generate release notes from CHANGELOG.md
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file release-notes.md
+          else
             gh release create "$TAG" --verify-tag --title "$TAG" \
-              --notes "Prebuilt Windows wallpaper helpers built from source by GitHub Actions. See SHA256SUMS for SHA-256 hashes."
+              --notes-file release-notes.md
           fi
           gh release upload "$TAG" release-assets/* --clobber
