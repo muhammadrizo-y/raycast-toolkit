@@ -1,6 +1,6 @@
 {
   "name": "@muhammadrizo-y/raycast-toolkit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Reusable components, actions, hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.",
   "keywords": [
     "raycast",
@@ -35,16 +35,20 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build:native:wallpaper": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File rust/build-wallpaper.ps1",
+    "checksums:wallpaper": "node scripts/wallpaper-checksums.mjs --write",
+    "verify:wallpaper": "node scripts/wallpaper-checksums.mjs",
     "build:embed:wallpaper": "node scripts/embed-wallpaper.mjs",
+    "build:wallpaper": "npm run build:native:wallpaper && npm run checksums:wallpaper && npm run build:embed:wallpaper",
     "build": "npm run clean && tsc",
-    "build:all": "npm run build:native:wallpaper && npm run build:embed:wallpaper && npm run build",
+    "build:all": "npm run verify:wallpaper && npm run build:embed:wallpaper && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build:all && npm run test"
   },
   "files": [
     "dist",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "assets/wallpaper/SHA256SUMS"
   ],
   "exports": {
     ".": {
@@ -136,5 +140,8 @@
     "react": "^19.3.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@chrismessina/raycast-markdown-kit": "^0.1.2"
   }
 }

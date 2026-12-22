@@ -8,6 +8,15 @@ export type {
 export type {
   PasteActionProps,
   ToggleInfoPanelActionProps,
+  ToggleLayoutActionProps,
   ZoomActionProps,
   ZoomActionsProps,
 } from "./members/index.js";
+export type {
+  ToggleInfoPanelActionIcon,
+  ToggleLayoutActionIcon,
+} from "./toggle-icon.js";
+export type {
+  ToggleInfoPanelActionTitle,
+  ToggleLayoutActionTitle,
+} from "./toggle-title.js";

@@ -1,6 +1,7 @@
 import type { Keyboard } from "@raycast/api";
 
 export { platformShortcut } from "./platform-shortcut.js";
+export type { PlatformShortcutModifier } from "./platform-shortcut.js";
 
 /**
  * Common shortcuts for toolkit interactions, mirroring Raycast's `Keyboard.Shortcut.Common`.

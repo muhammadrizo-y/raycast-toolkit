@@ -2,17 +2,37 @@ import { Action, Icon, type Keyboard } from "@raycast/api";
 import { useContext } from "react";
 import { LayoutContext } from "../hooks/context.js";
 import type { ListDetail } from "../hooks/state.js";
+import {
+  resolveToggleInfoPanelIcon,
+  type ToggleInfoPanelActionIcon,
+} from "./toggle-icon.js";
+import {
+  resolveToggleInfoPanelTitle,
+  type ToggleInfoPanelActionTitle,
+} from "./toggle-title.js";
 
 /**
- * Props of `Action$.ToggleInfoPanel`: a `shortcut` plus the info-panel state
- * from `useListDetail`. Inside `ListOrGrid` the state comes from context and
- * `detail` can be omitted; with a regular `List`, pass the `useListDetail`
- * result as `detail`.
+ * Props of `Action$.ToggleInfoPanel`: a `shortcut`, a `title`, an `icon`,
+ * plus the info-panel state from `useListDetail`. Inside `ListOrGrid` the
+ * state comes from context and `detail` can be omitted; with a regular
+ * `List`, pass the `useListDetail` result as `detail`.
  */
 export interface ToggleInfoPanelActionProps {
   /** The state from `useListDetail`. Required outside `ListOrGrid`. */
   detail?: ListDetail | undefined;
   shortcut?: Keyboard.Shortcut;
+  /**
+   * Action title: one string for both states, or `{ shown, hidden }` to use
+   * a different title while the info panel is shown or hidden. Defaults to
+   * "Toggle Info Panel".
+   */
+  title?: ToggleInfoPanelActionTitle;
+  /**
+   * Action icon: one icon for both states, or `{ shown, hidden }` to use a
+   * different icon while the info panel is shown or hidden. Defaults to
+   * `Icon.AppWindowSidebarLeft`.
+   */
+  icon?: ToggleInfoPanelActionIcon;
 }
 
 /**
@@ -24,6 +44,8 @@ export interface ToggleInfoPanelActionProps {
 function ToggleInfoPanelAction({
   detail,
   shortcut,
+  title,
+  icon,
 }: ToggleInfoPanelActionProps) {
   const context = useContext(LayoutContext);
 
@@ -40,10 +62,23 @@ function ToggleInfoPanelAction({
     );
   }
 
+  const isShowingDetail =
+    context !== undefined
+      ? context.listIsShowingDetail
+      : detail!.isShowingDetail;
+
   return (
     <Action
-      title="Toggle Info Panel"
-      icon={Icon.AppWindowSidebarLeft}
+      title={resolveToggleInfoPanelTitle(
+        title,
+        isShowingDetail,
+        "Toggle Info Panel",
+      )}
+      icon={resolveToggleInfoPanelIcon(
+        icon,
+        isShowingDetail,
+        Icon.AppWindowSidebarLeft,
+      )}
       shortcut={shortcut}
       onAction={toggle}
     />

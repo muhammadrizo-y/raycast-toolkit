@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- **Actions**: `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` now accept `title` and `icon` props: a single value, or `{ list, grid }` for `ToggleLayout` and `{ shown, hidden }` for `ToggleInfoPanel` to pick from the current layout or info-panel state. Defaults remain `"Toggle Layout"`/`"Toggle Info Panel"` and the layout- or panel-appropriate icons. Added `ToggleLayoutActionProps`, `ToggleLayoutActionTitle`, `ToggleInfoPanelActionTitle`, `ToggleLayoutActionIcon`, and `ToggleInfoPanelActionIcon` types.
+- **Actions**: `Action$.Paste` now accepts `title` and `icon` overrides for its frontmost-application defaults; when both are given, the frontmost application is not read.
+- **Actions**: `Action$.ActualSize`, `Action$.ZoomIn`, and `Action$.ZoomOut` now accept `title` and `icon` overrides for their default labels and icons.
+- **Keyboard**: `PlatformShortcutModifier` type and README guidance for the recommended macOS/Windows modifier pairs.
+- **Wallpaper**: `.github/workflows/wallpaper.yml` builds the x64 and ARM64 helpers from Rust source on GitHub Actions, verifies the built executables against `assets/wallpaper/SHA256SUMS`, uploads them as artifacts, and attaches the executables and `SHA256SUMS` to `v*` releases. The package now ships `assets/wallpaper/SHA256SUMS`, and the README documents the helpers' provenance and SHA-256 hashes. Added `checksums:wallpaper`, `verify:wallpaper`, and `build:wallpaper` scripts.
+
+### Changed
+
+- **Markdown**: `/markdown` now re-exports `@chrismessina/raycast-markdown-kit` (`escapeMarkdown`, `image`, `link`, `codeBlock`, `tableCell`), replacing the built-in escaper. `escapeMarkdown` now uses markdown-kit's options (`newlines`, `emoji`) and output (hard-break newlines, escaped `=`, escaped leading indentation, blocked emoji shortcodes); the old `preserveNewlines` option was removed.
+- **Keyboard**: `platformShortcut` now accepts only macOS modifiers (`cmd`, `ctrl`, `opt`, `shift`); `alt` and `windows` are excluded by type and rejected at runtime for untyped callers. `ctrl` maps to Windows `ctrl` unchanged, which the README notes is an uncommon equivalent, and combining `cmd` + `ctrl` now throws because both map to `ctrl` on Windows.
+- **Wallpaper**: Embedding now verifies `assets/wallpaper/SHA256SUMS` and stamps the SHA-256 into each generated file. `build:all` (and `prepublishOnly`) verifies, re-embeds, and compiles instead of rebuilding the native helpers locally; use `build:wallpaper` to rebuild them from source.
+
 ## [0.1.1] - 2026-12-18
 
 ### Added
@@ -26,5 +42,6 @@
 - **Wallpaper**: cross-platform `setWallpaper` with `current` and `every` targets, `WallpaperError`, and `WallpaperErrorCode`. Windows uses bundled x64 and ARM64 native helpers; Windows 11 24H2+ supports per-virtual-desktop wallpapers.
 - **Tests**: unit tests for the markdown, keyboard, and date helpers.
 
+[0.2.0]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.2.0
 [0.1.1]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.1.0

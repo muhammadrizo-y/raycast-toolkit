@@ -1,4 +1,10 @@
-import { Action, ActionPanel, Icon, type Keyboard } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  type Image,
+  type Keyboard,
+} from "@raycast/api";
 import { useContext } from "react";
 import { LayoutContext } from "../hooks/context.js";
 import type { GridZoom } from "../hooks/state.js";
@@ -27,6 +33,10 @@ const ZoomShortcuts = {
 export interface ZoomActionProps {
   /** The action's keyboard shortcut. Defaults to the action's own. */
   shortcut?: Keyboard.Shortcut;
+  /** The action's title. Defaults to the action's own. */
+  title?: string;
+  /** The action's icon. Defaults to the action's own. */
+  icon?: Image.ImageLike;
   /** The zoom state from `useGridZoom`. Required outside `ListOrGrid`. */
   zoom?: GridZoom | undefined;
 }
@@ -71,7 +81,7 @@ function useActionZoom(
  * Resets the Grid's column count to the zoom state's default. Grid only —
  * renders nothing in List layout.
  */
-function ActualSizeAction({ shortcut, zoom }: ZoomActionProps) {
+function ActualSizeAction({ shortcut, title, icon, zoom }: ZoomActionProps) {
   const zoomState = useActionZoom(zoom, "ActualSize");
 
   if (zoomState === null) {
@@ -80,8 +90,8 @@ function ActualSizeAction({ shortcut, zoom }: ZoomActionProps) {
 
   return (
     <Action
-      title="Actual Size"
-      icon={Icon.Number01}
+      title={title ?? "Actual Size"}
+      icon={icon ?? Icon.Number01}
       shortcut={shortcut ?? ZoomShortcuts.ActualSize}
       onAction={() => zoomState.setColumns(zoomState.default)}
     />
@@ -92,7 +102,7 @@ function ActualSizeAction({ shortcut, zoom }: ZoomActionProps) {
  * Zooms the Grid in — fewer columns, bigger tiles. Grid only — renders
  * nothing in List layout.
  */
-function ZoomInAction({ shortcut, zoom }: ZoomActionProps) {
+function ZoomInAction({ shortcut, title, icon, zoom }: ZoomActionProps) {
   const zoomState = useActionZoom(zoom, "ZoomIn");
 
   if (zoomState === null) {
@@ -104,8 +114,8 @@ function ZoomInAction({ shortcut, zoom }: ZoomActionProps) {
 
   return (
     <Action
-      title="Zoom In"
-      icon={Icon.PlusCircle}
+      title={title ?? "Zoom In"}
+      icon={icon ?? Icon.PlusCircle}
       shortcut={shortcut ?? ZoomShortcuts.ZoomIn}
       onAction={() => setColumns(steps[index - 1] ?? columns)}
     />
@@ -116,7 +126,7 @@ function ZoomInAction({ shortcut, zoom }: ZoomActionProps) {
  * Zooms the Grid out — more columns, smaller tiles. Grid only — renders
  * nothing in List layout.
  */
-function ZoomOutAction({ shortcut, zoom }: ZoomActionProps) {
+function ZoomOutAction({ shortcut, title, icon, zoom }: ZoomActionProps) {
   const zoomState = useActionZoom(zoom, "ZoomOut");
 
   if (zoomState === null) {
@@ -128,8 +138,8 @@ function ZoomOutAction({ shortcut, zoom }: ZoomActionProps) {
 
   return (
     <Action
-      title="Zoom Out"
-      icon={Icon.MinusCircle}
+      title={title ?? "Zoom Out"}
+      icon={icon ?? Icon.MinusCircle}
       shortcut={shortcut ?? ZoomShortcuts.ZoomOut}
       onAction={() => setColumns(steps[index + 1] ?? columns)}
     />

@@ -10,7 +10,7 @@ npm install @muhammadrizo-y/raycast-toolkit
 
 Requires `@raycast/api` 2 or later and `@raycast/utils` 2 or later, with React 18 or 19. Raycast extensions already provide these packages; they are peer dependencies, so avoid installing duplicate copies.
 
-The Windows wallpaper helper ships as prebuilt x64 and ARM64 executables inside the package, so consumers need neither Rust nor PowerShell at runtime.
+The Windows wallpaper helper ships as prebuilt x64 and ARM64 executables inside the package, built from Rust source in CI, so consumers need neither Rust nor PowerShell at runtime. See [Wallpaper helper provenance](#wallpaper-helper-provenance).
 
 ## Import paths
 
@@ -336,34 +336,45 @@ With a `cache` key the visibility survives across launches exactly like `layout`
 
 ## Action$
 
-`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. Its members are available only through `Action$` (there are no named convenience-action exports). What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` keep fixed titles and icons so they read the same everywhere; [`Action$.Paste`](#actionpaste) derives both from the frontmost application, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts.
+`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` have default titles (`"Toggle Layout"`, `"Toggle Info Panel"`) and icons that can be overridden with `title` and `icon`: a single value, or `{ list, grid }` for `ToggleLayout` and `{ shown, hidden }` for `ToggleInfoPanel` to pick from the current layout or info-panel state; [`Action$.Paste`](#actionpaste) derives its title and icon from the frontmost application unless overridden, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts and accept `title` and `icon` overrides.
 
 ### Action$.Paste
 
 The native `Action.Paste`, pre-labelled for the application the user is pasting into: the title is `Paste to <app>` and the icon is that application's own, resolved with [`getApplicationIcon`](#icons). The frontmost application is read with `getFrontmostApplication()` when the action renders — before Raycast takes focus — so the label always names the app the content will land in.
 
-It takes the content to paste plus the native `onPaste` callback and a `shortcut`:
+It takes the content to paste, the native `onPaste` callback, optional `title` and `icon` overrides, and a `shortcut`:
 
-| Prop       | Type                                    | Default  |
-| ---------- | --------------------------------------- | -------- |
-| `content`  | `string \| number \| Clipboard.Content` | required |
-| `onPaste`  | `(content) => void`                     | none     |
-| `shortcut` | `Keyboard.Shortcut`                     | none     |
+| Prop       | Type                                    | Default           |
+| ---------- | --------------------------------------- | ----------------- |
+| `content`  | `string \| number \| Clipboard.Content` | required          |
+| `onPaste`  | `(content) => void`                     | none              |
+| `title`    | `string`                                | `Paste to <app>`  |
+| `icon`     | `Image.ImageLike`                       | target app's icon |
+| `shortcut` | `Keyboard.Shortcut`                     | none              |
 
 ```tsx
-import { ActionPanel } from "@raycast/api";
+import { ActionPanel, Icon } from "@raycast/api";
 import { Action$ } from "@muhammadrizo-y/raycast-toolkit/actions";
 
 <ActionPanel>
   <Action$.Paste content={clipboardText} />
+  <Action$.Paste
+    content={clipboardText}
+    title={`Paste Item to ${frontmostApp.name}`}
+    icon={"app-icon.png"}
+  />
 </ActionPanel>;
 ```
 
-Until the frontmost application resolves — or if it cannot be read — the native title ("Paste in Active App") and clipboard icon are kept.
+Until the frontmost application resolves — or if it cannot be read — the title falls back to `"Paste to Active App"` and the native clipboard icon is kept.
+
+`title` and `icon` override the automatic values independently: a custom `title` skips the `Paste to <app>` title while an omitted `icon` still resolves the target app's icon, and vice versa. When both are provided, the frontmost application is not read at all. To include the target app's name in a custom title, read it yourself with `getFrontmostApplication()` — and use `getApplicationIcon(target.path)` if you also want its icon — before rendering the action.
 
 ### Action$.ToggleLayout
 
-Switches the surrounding [`ListOrGrid`](#listorgrid) between its list and grid layout. It renders `Icon.AppWindowGrid2x2` or `Icon.List` to match the active layout and must be used inside `ListOrGrid`.
+Switches the surrounding [`ListOrGrid`](#listorgrid) between its list and grid layout and must be used inside `ListOrGrid`.
+
+The icon defaults to `Icon.AppWindowGrid2x2` while the List is active and `Icon.List` while the Grid is active. The title defaults to `"Toggle Layout"`. Both `title` and `icon` accept a single value for both layouts, or `{ list, grid }` to use a different one in each — the `list` entry while the List is active and the `grid` entry while the Grid is active.
 
 No keyboard shortcut is assigned by default. Pass one from [`KeyboardShortcutCommon`](#keyboardshortcutcommon) to opt in:
 
@@ -371,12 +382,15 @@ No keyboard shortcut is assigned by default. Pass one from [`KeyboardShortcutCom
 import { Action$ } from "@muhammadrizo-y/raycast-toolkit/actions";
 import { KeyboardShortcutCommon } from "@muhammadrizo-y/raycast-toolkit/keyboard";
 
-<Action$.ToggleLayout shortcut={KeyboardShortcutCommon.ToggleLayout} />;
+<Action$.ToggleLayout
+  shortcut={KeyboardShortcutCommon.ToggleLayout}
+  title={{ list: "Switch to Grid", grid: "Switch to List" }}
+/>;
 ```
 
 ### Action$.ToggleInfoPanel
 
-Toggles the List's info panel — the native `isShowingDetail`. It renders `Icon.AppWindowSidebarLeft` with the title "Toggle Info Panel".
+Toggles the List's info panel — the native `isShowingDetail`. It renders `Icon.AppWindowSidebarLeft` and the title `"Toggle Info Panel"` by default. Pass `icon` or `title` as a single value, or as `{ shown, hidden }` to use a different value while the info panel is shown or hidden.
 
 Inside [`ListOrGrid`](#listorgrid) it uses the root's `listIsShowingDetail` state and appears only in List mode: in Grid layout it renders nothing (`null`), so the action panel shows only your other actions. With a regular `List`, create the state with [`useListDetail`](#uselistdetail) and pass it as `detail` — the same object you feed to `<List isShowingDetail>`:
 
@@ -395,12 +409,25 @@ const detail = useListDetail();
 </List>;
 ```
 
+Or with state-aware title and icon objects and the shared shortcut:
+
+```tsx
+<Action$.ToggleInfoPanel
+  detail={detail}
+  shortcut={KeyboardShortcutCommon.ToggleInfoPanel}
+  title={{ shown: "Hide Sidebar", hidden: "Show Sidebar" }}
+  icon={{ shown: Icon.EyeDisabled, hidden: Icon.Eye }}
+/>
+```
+
 It takes:
 
-| Prop       | Type                | Default              |
-| ---------- | ------------------- | -------------------- |
-| `detail`   | `ListDetail`        | `ListOrGrid` context |
-| `shortcut` | `Keyboard.Shortcut` | none                 |
+| Prop       | Type                                                                     | Default                     |
+| ---------- | ------------------------------------------------------------------------ | --------------------------- |
+| `detail`   | `ListDetail`                                                             | `ListOrGrid` context        |
+| `shortcut` | `Keyboard.Shortcut`                                                      | none                        |
+| `title`    | `string \| { shown: string; hidden: string }`                            | `"Toggle Info Panel"`       |
+| `icon`     | `Image.ImageLike \| { shown: Image.ImageLike; hidden: Image.ImageLike }` | `Icon.AppWindowSidebarLeft` |
 
 Outside `ListOrGrid`, an action missing `detail` throws — it has nowhere to read the visibility from or write it to. Inside, the surrounding root's state wins even if you pass `detail`, because that is the state driving the rendered List.
 
@@ -417,13 +444,13 @@ import { KeyboardShortcutCommon } from "@muhammadrizo-y/raycast-toolkit/keyboard
 
 `Action$.ActualSize`, `Action$.ZoomIn` and `Action$.ZoomOut` step the Grid's column count (Raycast allows 1-8): zooming in shows fewer, bigger columns and zooming out more, smaller ones, so `ZoomIn` decrements the count and `ZoomOut` increments it. `Action$.ZoomActions` groups all three into one `ActionPanel.Section` titled "Zoom":
 
-| Action               | Title       | Icon               | Default shortcut (macOS / Windows) |
-| -------------------- | ----------- | ------------------ | ---------------------------------- |
-| `Action$.ActualSize` | Actual Size | `Icon.Number01`    | ⌘0 / Ctrl0                         |
-| `Action$.ZoomIn`     | Zoom In     | `Icon.PlusCircle`  | ⌘= / Ctrl=                         |
-| `Action$.ZoomOut`    | Zoom Out    | `Icon.MinusCircle` | ⌘- / Ctrl-                         |
+| Action               | Title       | Icon               | Default shortcut (macOS / Windows)                       |
+| -------------------- | ----------- | ------------------ | -------------------------------------------------------- |
+| `Action$.ActualSize` | Actual Size | `Icon.Number01`    | <kbd>⌘</kbd> <kbd>0</kbd> / <kbd>Ctrl</kbd> <kbd>0</kbd> |
+| `Action$.ZoomIn`     | Zoom In     | `Icon.PlusCircle`  | <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>Ctrl</kbd> <kbd>=</kbd> |
+| `Action$.ZoomOut`    | Zoom Out    | `Icon.MinusCircle` | <kbd>⌘</kbd> <kbd>-</kbd> / <kbd>Ctrl</kbd> <kbd>-</kbd> |
 
-They are Grid-only: inside [`ListOrGrid`](#listorgrid) they render nothing in List layout, just like the `grid*` props. Each individual action takes `shortcut` to override its default.
+They are Grid-only: inside [`ListOrGrid`](#listorgrid) they render nothing in List layout, just like the `grid*` props. Each individual action takes `shortcut`, `title`, and `icon` to override its default.
 
 Zooming moves one entry at a time through the allowed counts — every count between `min` and `max`, or exactly the entries of `steps` — and `Action$.ActualSize` jumps straight back to the configured default. The count never lands on anything outside those allowed values, in the actions or in `<Grid columns>` itself.
 
@@ -468,8 +495,10 @@ Whether used individually or through `Action$.ZoomActions`, the actions take:
 | ---------- | ------------------- | -------------------- | --------------------------------------------------------------------------------------- |
 | `zoom`     | `GridZoom`          | `ListOrGrid` context | The state from `useGridZoom` — required outside `ListOrGrid`. On all four zoom actions. |
 | `shortcut` | `Keyboard.Shortcut` | see table above      | Overrides the action's default shortcut; individual actions only.                       |
+| `title`    | `string`            | see table above      | Overrides the action's default title; individual actions only.                          |
+| `icon`     | `Image.ImageLike`   | see table above      | Overrides the action's default icon; individual actions only.                           |
 
-Outside `ListOrGrid`, an action missing `zoom` throws — it has nowhere to read the count from or write it to. Inside, the surrounding root's zoom state wins even if you pass `zoom`, because that is the state driving the rendered Grid. `Action$.ZoomActions` takes only `zoom`, since each action keeps its own default shortcut.
+Outside `ListOrGrid`, an action missing `zoom` throws — it has nowhere to read the count from or write it to. Inside, the surrounding root's zoom state wins even if you pass `zoom`, because that is the state driving the rendered Grid. `Action$.ZoomActions` takes only `zoom`, because it renders each action with its default shortcut, title, and icon.
 
 ## DestructiveAction
 
@@ -504,7 +533,7 @@ import { Icon } from "@raycast/api";
 
 ## Icons
 
-`getApplicationIcon` returns the icon Raycast shows for an installed application as a plain `Image.ImageLike` value — usable anywhere an image is accepted, not only in an `icon` prop:
+`getApplicationIcon` returns the icon Raycast shows for an installed application as a plain `Image.ImageLike` value — usable anywhere an image is accepted:
 
 | Helper               | Signature                                                          |
 | -------------------- | ------------------------------------------------------------------ |
@@ -524,26 +553,32 @@ const icon = await getApplicationIcon(app);
 
 Application icons are cached for the command run, keyed by path, so calling the helper across a `getApplications()` loop reads each package's manifest once. It never throws or rejects: an unreadable manifest or missing logo asset simply falls back to the executable's file icon.
 
-## escapeMarkdown()
+## Markdown
 
-`escapeMarkdown(value, options?)` converts arbitrary text into safe plain text for Markdown. It preserves normalized line breaks by default, encodes Markdown/KaTeX/HTML-sensitive characters with numeric character references, replaces tabs with spaces, and removes invisible zero-width and bidirectional-control characters. Pass `{ preserveNewlines: false }` to collapse line breaks and whitespace-heavy boundaries into a single space.
+The `/markdown` entry point (and the package root) re-exports [`@chrismessina/raycast-markdown-kit`](https://github.com/chrismessina/raycast-markdown-kit), a dependency-free set of Markdown helpers. Toolkit delegates to it instead of maintaining a second escaping implementation — credit and thanks to [Chris Messina](https://github.com/chrismessina); the character-reference escaping approach originated here.
+
+It exports:
+
+- `escapeMarkdown(text, options?)` — shows text literally in Raycast Markdown. Punctuation becomes numeric character references (so `[Chorus]` and `(hello)` can't start math), leading spaces become `&nbsp;` (so indented lines can't become code blocks), newlines become hard breaks by default (`{ newlines: "space" }` joins lines), and `:shortcode:` emoji conversion is blocked (`{ emoji: true }` allows it). This replaces the toolkit's earlier built-in escaper; `preserveNewlines` is gone — use `newlines: "space"` for the old collapsing behavior.
+- `image(src, options?)` — builds a Markdown image from `alt`, `width`, `height`, and `tint`, merging `raycast-width`, `raycast-height`, and `raycast-tint-color` into any existing query (Raycast ignores `raycast-tintColor`).
+- `link(text, url, options?)` — builds a link safely even when the URL contains parentheses; `{ for: "clipboard" }` produces a backslash-escaped link for pasting elsewhere.
+- `codeBlock(body, language?)` — a fenced block whose fence is longer than any backtick run in the body.
+- `tableCell(text)` — text for one table cell, with `|` escaped and newlines as `<br>`.
 
 ```tsx
-import { escapeMarkdown } from "@muhammadrizo-y/raycast-toolkit/markdown";
+import {
+  escapeMarkdown,
+  image,
+} from "@muhammadrizo-y/raycast-toolkit/markdown";
 
-const markdown = `# ${escapeMarkdown(title)}\n> ${escapeMarkdown(artist || appName)}`;
+const markdown = [
+  `# ${escapeMarkdown(title)}`,
+  escapeMarkdown(artist || appName),
+  image(cover, { width: 160, tint: "blue", alt: title }),
+].join("\n\n");
 ```
 
-Examples:
-
-| Input                 | Output                                            |
-| --------------------- | ------------------------------------------------- |
-| `AC/DC [Live] (2026)` | `AC/DC &#91;Live&#93; &#40;2026&#41;`             |
-| `A * B and $5`        | `A &#42; B and &#36;5`                            |
-| `First\nSecond`       | `First\nSecond`                                   |
-| `First\nSecond`       | `First Second` with `{ preserveNewlines: false }` |
-
-Use it only for text you intend to render literally. Keep Markdown links, images, headings, lists and emphasis unescaped when they are meant as renderer syntax.
+Use `escapeMarkdown` only for text you intend to render literally. Keep Markdown links, images, headings, lists and emphasis unescaped when they are meant as renderer syntax. If you only need Markdown helpers, you can install `@chrismessina/raycast-markdown-kit` directly.
 
 ## setWallpaper()
 
@@ -585,23 +620,60 @@ Windows virtual desktops are system-wide workspaces spanning all physical monito
 
 Windows uses the native `IDesktopWallpaper` API for monitor targeting on Windows 10 and older Windows 11 builds, and the Windows virtual desktop API on Windows 11 24H2+; macOS uses System Events. On Windows, the package ships prebuilt x64 and ARM64 helpers, so consumers need neither a Rust toolchain nor PowerShell. Unsupported platforms and file or OS errors reject with `WallpaperError`, which has a `code` and preserves the underlying error as `cause`. On macOS, Raycast must be allowed to control System Events in System Settings > Privacy & Security > Automation.
 
+### Wallpaper helper provenance
+
+The Windows helpers are compiled from the Rust source in [`rust/wallpaper`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/wallpaper) (dependencies pinned in `Cargo.lock`) by [`rust/build-wallpaper.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-wallpaper.ps1). [`.github/workflows/wallpaper.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/wallpaper.yml) builds both targets on `windows-latest` with Rust 1.98.0, checks the built bytes against the committed `assets/wallpaper/SHA256SUMS`, runs the build and tests, and uploads the executables plus `SHA256SUMS` as workflow artifacts. On `v*` tags it also attaches those files to the GitHub release.
+
+The npm package embeds the same executables as base64 and includes `assets/wallpaper/SHA256SUMS`. `npm run verify:wallpaper` checks the files before `prepublishOnly` embeds them, and the test suite asserts that both the committed executables and the embedded base64 decode to the hashes below. On a user's machine the selected helper is written under the extension's support directory at `raycast-toolkit/wallpaper/win32-x64.exe` or `win32-arm64.exe`, so its checksum can be checked against this table.
+
+| Helper            | Rust target               | SHA-256                                                            |
+| ----------------- | ------------------------- | ------------------------------------------------------------------ |
+| `win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `252c5208f4ba28d07cf757038be52cddb549280f673d3ab99ba5704a4c0f3189` |
+| `win32-arm64.exe` | `aarch64-pc-windows-msvc` | `f56110dd6126cc36ea9bd819a2e8d22b09ede3a128dbf2ac963b6e189d95109d` |
+
 ## KeyboardShortcutCommon
 
 Common shortcuts for toolkit interactions, mirroring Raycast's `Keyboard.Shortcut.Common` (which covers the general-purpose ones). Nothing is applied automatically — pass a shortcut to any `Action$.*` component via its `shortcut` prop. Import `KeyboardShortcutCommon` and `platformShortcut` from `@muhammadrizo-y/raycast-toolkit/keyboard`.
 
-| Name              | macOS | Windows  |
-| ----------------- | ----- | -------- |
-| `ToggleInfoPanel` | ⌘ + I | ctrl + I |
-| `ToggleLayout`    | ⌘ + L | ctrl + L |
+| Name              | macOS                                  | Windows                                       |
+| ----------------- | -------------------------------------- | --------------------------------------------- |
+| `Paste`           | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd> | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>V</kbd> |
+| `ToggleInfoPanel` | <kbd>⌘</kbd> <kbd>I</kbd>              | <kbd>Ctrl</kbd> <kbd>I</kbd>                  |
+| `ToggleLayout`    | <kbd>⌘</kbd> <kbd>L</kbd>              | <kbd>Ctrl</kbd> <kbd>L</kbd>                  |
 
-`platformShortcut(modifiers, key)` builds one `Keyboard.Shortcut` with platform-specific keys and modifier mapping. For example, `platformShortcut(["cmd"], "deleteBackward")` maps to the Mac Delete key and Windows Backspace.
+`platformShortcut(modifiers, key)` builds one `Keyboard.Shortcut` from macOS modifiers and a key: `cmd` maps to `ctrl` and `opt` maps to `alt` on Windows, `deleteBackward` becomes `delete`/`backspace`, and `return` becomes `return`/`enter`. For example, `platformShortcut(["cmd"], "deleteBackward")` maps to <kbd>⌘</kbd> <kbd>⌫</kbd> on macOS and <kbd>Ctrl</kbd> <kbd>Backspace</kbd> on Windows.
+
+Recommended modifier pairs (API modifier values):
+
+| macOS                       | Windows                      |
+| --------------------------- | ---------------------------- |
+| `cmd` + …                   | `ctrl` + …                   |
+| `cmd` + `shift` + …         | `ctrl` + `shift` + …         |
+| `cmd` + `opt` + …           | `ctrl` + `alt` + …           |
+| `cmd` + `opt` + `shift` + … | `ctrl` + `alt` + `shift` + … |
+| `opt` + `shift` + …         | `alt` + `shift` + …          |
+
+`platformShortcut` takes macOS modifiers only (`cmd`, `ctrl`, `opt`, `shift`). `alt` and `windows` are not accepted (use `opt` for Option/Alt); `alt` is what it maps to on Windows. `cmd` + `ctrl` throws, because both map to `ctrl` on Windows. When a shortcut needs different modifiers on each platform, define `Keyboard.Shortcut` manually:
+
+```ts
+import type { Keyboard } from "@raycast/api";
+
+const shortcut: Keyboard.Shortcut = {
+  macOS: { modifiers: ["cmd", "opt"], key: "k" },
+  Windows: { modifiers: ["ctrl", "alt", "shift"], key: "k" },
+};
+```
+
+Using macOS `ctrl` + … maps to Windows `ctrl` + … unchanged, which is an uncommon equivalent on Windows — prefer `cmd` (→ Windows `ctrl`) unless the macOS Ctrl binding is intentional.
 
 ## Development
 
 ```sh
 npm install
-npm run build:all # rebuild native helpers, embed them, and compile with tsc
+npm run build:all # verify helper checksums, re-embed them, and compile with tsc
 npm test
 ```
 
-`npm run build:all` requires Windows, Rust, and PowerShell because it rebuilds the bundled Windows wallpaper helpers. The ARM64 helper additionally needs the xwin SDK; run `rust/build-wallpaper.ps1 -PrepareArm64Sdk` once to set it up. `npm run build` runs `tsc` only.
+`npm run build:all` (and `prepublishOnly`) does not rebuild the native helpers: it verifies `assets/wallpaper/win32-*.exe` against `assets/wallpaper/SHA256SUMS`, regenerates the embedded base64 TypeScript from those files, and compiles with `tsc`. `npm run build` runs `tsc` only.
+
+To rebuild the helpers from Rust source yourself, use Windows with Rust (1.98.0), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` to compile both targets, regenerate `SHA256SUMS`, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.

@@ -1,0 +1,106 @@
+name: Wallpaper helpers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/wallpaper.yml"
+      - "assets/wallpaper/**"
+      - "package-lock.json"
+      - "package.json"
+      - "rust/**"
+      - "scripts/*wallpaper*"
+      - "src/wallpaper/**"
+      - "tests/wallpaper.test.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows helpers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install Rust 1.98.0
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          rustup default 1.98.0
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/wallpaper/target
+          key: wallpaper-${{ runner.os }}-1.98.0-${{ hashFiles('rust/wallpaper/Cargo.lock') }}
+          restore-keys: |
+            wallpaper-${{ runner.os }}-1.98.0-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build x64 and ARM64 helpers
+        shell: pwsh
+        run: ./rust/build-wallpaper.ps1 -PrepareArm64Sdk
+
+      - name: Verify built helpers match committed SHA-256SUMS
+        run: npm run verify:wallpaper
+
+      - name: Verify embedded helpers and TypeScript build
+        run: npm run build:all
+
+      - name: Run tests
+        run: npm test
+
+      - name: Stage release assets
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item `
+            assets/wallpaper/win32-x64.exe, `
+            assets/wallpaper/win32-arm64.exe, `
+            assets/wallpaper/SHA256SUMS `
+            release-assets/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wallpaper-helpers
+          path: release-assets/
+          if-no-files-found: error
+
+  release:
+    name: Attach helpers to GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wallpaper-helpers
+          path: release-assets
+
+      - name: Upload helpers and SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" \
+              --notes "Prebuilt Windows wallpaper helpers built from source by GitHub Actions. See SHA256SUMS for SHA-256 hashes."
+          fi
+          gh release upload "$TAG" release-assets/* --clobber

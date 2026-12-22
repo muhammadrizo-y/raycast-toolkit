@@ -4,5 +4,6 @@ rust/wallpaper/target/
 .xwin-cache/
 *.tgz
 *.tsbuildinfo
+release-assets/
 .DS_Store
 Thumbs.db
