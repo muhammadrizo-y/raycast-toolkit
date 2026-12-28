@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- **Actions**: `Action$.PickFile` opens the operating system's native file/folder picker directly from an action panel, without a `Form` or submit shortcut, and passes the selected `FileSystemItem[]` to `onSelect`. It accepts `allowMultipleSelection` (default `true`), `canChooseDirectories` (default `false`), `canChooseFiles` (default `true`), plus optional `title`, `icon`, and `shortcut` overrides. Cancelling does not call `onSelect`; disabling both files and directories throws during render. On macOS, files and directories can be selected together; on Windows, file selection wins when both are enabled, matching `Form.FilePicker`. Added the `PickFileActionProps` type.
+- **File picker**: Bundled Windows x64 and ARM64 picker helpers built from `rust/file-picker` with the pinned Rust toolchain, reproducible flags, and `assets/file-picker/file-picker-SHA256SUMS`; macOS uses the system `osascript` AppKit `NSOpenPanel` bridge. Added `build:native:file-picker`, `checksums:file-picker`, `verify:file-picker`, `build:embed:file-picker`, and `build:file-picker` scripts, and committed the generated embedded executables.
+
+### Changed
+
+- **Build**: `build:all` now verifies and embeds both the wallpaper and file picker helpers. `.github/workflows/native-helpers.yml` (replacing `wallpaper.yml`) builds both sets of Windows helpers, verifies them against their committed manifests, and attaches both sets of executables and manifests to GitHub releases. The package includes `assets/file-picker/file-picker-SHA256SUMS`.
+
 ## [0.2.1] - 2026-12-22
 
 ### Added
@@ -53,6 +64,7 @@
 - **Wallpaper**: cross-platform `setWallpaper` with `current` and `every` targets, `WallpaperError`, and `WallpaperErrorCode`. Windows uses bundled x64 and ARM64 native helpers; Windows 11 24H2+ supports per-virtual-desktop wallpapers.
 - **Tests**: unit tests for the markdown, keyboard, and date helpers.
 
+[0.3.0]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.3.0
 [0.2.1]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.2.0
 [0.1.1]: https://github.com/muhammadrizo-y/raycast-toolkit/releases/tag/v0.1.1

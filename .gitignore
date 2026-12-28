@@ -1,6 +1,7 @@
 node_modules/
 dist/
 rust/wallpaper/target/
+rust/file-picker/target/
 .xwin-cache/
 *.tgz
 *.tsbuildinfo

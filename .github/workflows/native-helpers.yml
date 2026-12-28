@@ -1,4 +1,4 @@
-name: Wallpaper helpers
+name: Native helpers
 
 on:
   workflow_dispatch:
@@ -7,14 +7,19 @@ on:
     tags: ["v*"]
   pull_request:
     paths:
-      - ".github/workflows/wallpaper.yml"
+      - ".github/workflows/native-helpers.yml"
       - "assets/wallpaper/**"
+      - "assets/file-picker/**"
       - "package-lock.json"
       - "package.json"
       - "rust/**"
       - "scripts/*wallpaper*"
+      - "scripts/*file-picker*"
       - "src/wallpaper/**"
+      - "src/file-picker/**"
+      - "src/actions/pick-file.tsx"
       - "tests/wallpaper.test.ts"
+      - "tests/file-picker.test.ts"
 
 permissions:
   contents: read
@@ -44,16 +49,21 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             rust/wallpaper/target
-          key: wallpaper-${{ runner.os }}-1.98.0-${{ hashFiles('rust/wallpaper/Cargo.lock') }}
+            rust/file-picker/target
+          key: native-helpers-${{ runner.os }}-1.98.0-${{ hashFiles('rust/wallpaper/Cargo.lock', 'rust/file-picker/Cargo.lock') }}
           restore-keys: |
-            wallpaper-${{ runner.os }}-1.98.0-
+            native-helpers-${{ runner.os }}-1.98.0-
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build x64 and ARM64 helpers
+      - name: Build wallpaper x64 and ARM64 helpers
         shell: pwsh
         run: ./rust/build-wallpaper.ps1 -PrepareArm64Sdk
+
+      - name: Build file picker x64 and ARM64 helpers
+        shell: pwsh
+        run: ./rust/build-file-picker.ps1
 
       - name: Stage release assets
         shell: pwsh
@@ -62,17 +72,23 @@ jobs:
           Copy-Item `
             assets/wallpaper/win32-x64.exe, `
             assets/wallpaper/win32-arm64.exe, `
-            assets/wallpaper/SHA256SUMS `
+            assets/wallpaper/SHA256SUMS, `
+            assets/file-picker/file-picker-win32-x64.exe, `
+            assets/file-picker/file-picker-win32-arm64.exe, `
+            assets/file-picker/file-picker-SHA256SUMS `
             release-assets/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wallpaper-helpers
+          name: native-helpers
           path: release-assets/
           if-no-files-found: error
 
-      - name: Verify built helpers match committed SHA-256SUMS
-        run: npm run verify:wallpaper
+      - name: Verify built helpers match committed manifests
+        shell: pwsh
+        run: |
+          npm run verify:wallpaper
+          npm run verify:file-picker
 
       - name: Verify embedded helpers and TypeScript build
         run: npm run build:all
@@ -92,7 +108,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: wallpaper-helpers
+          name: native-helpers
           path: release-assets
 
       - name: Generate release notes from CHANGELOG.md

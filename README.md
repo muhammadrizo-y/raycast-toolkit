@@ -1,6 +1,6 @@
 # @muhammadrizo-y/raycast-toolkit
 
-Reusable UI components, actions, hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.
+Reusable UI components, actions (including a native file/folder picker), hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.
 
 ## Installation
 
@@ -10,7 +10,7 @@ npm install @muhammadrizo-y/raycast-toolkit
 
 Requires `@raycast/api` 2 or later and `@raycast/utils` 2 or later, with React 18 or 19. Raycast extensions already provide these packages; they are peer dependencies, so avoid installing duplicate copies.
 
-The Windows wallpaper helper ships as prebuilt x64 and ARM64 executables inside the package, built from Rust source in CI, so consumers need neither Rust nor PowerShell at runtime. See [Wallpaper helper provenance](#wallpaper-helper-provenance).
+The Windows wallpaper and file picker helpers ship as prebuilt x64 and ARM64 executables inside the package, built from Rust source in CI, so consumers need neither Rust nor PowerShell at runtime. See [Wallpaper helper provenance](#wallpaper-helper-provenance) and [File picker helper provenance](#file-picker-helper-provenance).
 
 ## Import paths
 
@@ -336,7 +336,7 @@ With a `cache` key the visibility survives across launches exactly like `layout`
 
 ## Action$
 
-`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` have default titles (`"Toggle Layout"`, `"Toggle Info Panel"`) and icons that can be overridden with `title` and `icon`: a single value, or `{ list, grid }` for `ToggleLayout` and `{ shown, hidden }` for `ToggleInfoPanel` to pick from the current layout or info-panel state; [`Action$.Paste`](#actionpaste) derives its title and icon from the frontmost application unless overridden, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts and accept `title` and `icon` overrides.
+`Action$` contains toolkit-specific actions. It is a namespace, not a component — render its members, e.g. `<Action$.ToggleLayout />`. What props an action takes depends on the action: each takes a `shortcut` (`Keyboard.Shortcut`, none by default), and some take additional state, covered in their sections below. `Action$.ToggleLayout` and `Action$.ToggleInfoPanel` have default titles (`"Toggle Layout"`, `"Toggle Info Panel"`) and icons that can be overridden with `title` and `icon`: a single value, or `{ list, grid }` for `ToggleLayout` and `{ shown, hidden }` for `ToggleInfoPanel` to pick from the current layout or info-panel state; [`Action$.Paste`](#actionpaste) derives its title and icon from the frontmost application unless overridden, [`Action$.PickFile`](#actionpickfile) opens the operating system's native picker, and the [Grid zoom actions](#grid-zoom) ship with default shortcuts and accept `title` and `icon` overrides.
 
 ### Action$.Paste
 
@@ -369,6 +369,47 @@ import { Action$ } from "@muhammadrizo-y/raycast-toolkit/actions";
 Until the frontmost application resolves — or if it cannot be read — the title falls back to `"Paste to Active App"` and the native clipboard icon is kept.
 
 `title` and `icon` override the automatic values independently: a custom `title` skips the `Paste to <app>` title while an omitted `icon` still resolves the target app's icon, and vice versa. When both are provided, the frontmost application is not read at all. To include the target app's name in a custom title, read it yourself with `getFrontmostApplication()` — and use `getApplicationIcon(target.path)` if you also want its icon — before rendering the action.
+
+### Action$.PickFile
+
+Opens the operating system's native file/folder picker directly from an action panel — no intermediate `Form` and no <kbd>⌘</kbd> <kbd>Enter</kbd>/<kbd>Ctrl</kbd> <kbd>Enter</kbd> submission step. When the user confirms a selection, `onSelect` receives the chosen items as Raycast `FileSystemItem[]` (`{ path: string }[]`). Cancelling the picker does not call `onSelect`.
+
+The selection props mirror `Form.FilePicker` and use the same defaults:
+
+| Prop                     | Type                                                 | Default         |
+| ------------------------ | ---------------------------------------------------- | --------------- |
+| `allowMultipleSelection` | `boolean`                                            | `true`          |
+| `canChooseDirectories`   | `boolean`                                            | `false`         |
+| `canChooseFiles`         | `boolean`                                            | `true`          |
+| `onSelect`               | `(items: FileSystemItem[]) => void \| Promise<void>` | required        |
+| `title`                  | `string`                                             | `"Pick File"`   |
+| `icon`                   | `Image.ImageLike`                                    | `Icon.Document` |
+| `shortcut`               | `Keyboard.Shortcut`                                  | none            |
+
+At least one of `canChooseFiles` or `canChooseDirectories` must be `true`; disabling both throws while the action renders. On macOS the picker uses `NSOpenPanel`, so files and directories can be selected together. On Windows the native open dialog cannot select both in one operation: as with `Form.FilePicker`, `canChooseDirectories` is ignored when `canChooseFiles` is `true`. Set `canChooseFiles={false}` to pick directories only.
+
+```tsx
+import { ActionPanel, List } from "@raycast/api";
+import { Action$ } from "@muhammadrizo-y/raycast-toolkit/actions";
+
+<List.Item
+  title="Import Files"
+  actions={
+    <ActionPanel>
+      <Action$.PickFile
+        title="Import Files"
+        allowMultipleSelection
+        canChooseFiles
+        onSelect={(items) => {
+          console.log(items.map((item) => item.path));
+        }}
+      />
+    </ActionPanel>
+  }
+/>;
+```
+
+Errors from the picker (a missing helper, an OS dialog failure, and so on) are reported with a Raycast failure toast. `Action$.PickFile` is available on macOS and Windows; other platforms reject as unsupported.
 
 ### Action$.ToggleLayout
 
@@ -622,7 +663,7 @@ Windows uses the native `IDesktopWallpaper` API for monitor targeting on Windows
 
 ### Wallpaper helper provenance
 
-The Windows helpers are compiled from the Rust source in [`rust/wallpaper`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/wallpaper) (dependencies pinned in `Cargo.lock`) by [`rust/build-wallpaper.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-wallpaper.ps1). [`rust-toolchain.toml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust-toolchain.toml) pins Rust 1.98.0, and the script remaps local paths and passes `/Brepro` to the MSVC linker so repeated builds with the same MSVC toolset and Windows SDK are byte-for-byte reproducible. [`.github/workflows/wallpaper.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/wallpaper.yml) builds both targets on `windows-latest` with Rust 1.98.0, checks the built bytes against the committed `assets/wallpaper/SHA256SUMS`, runs the build and tests, and uploads the executables plus `SHA256SUMS` as workflow artifacts. On `v*` tags it also attaches those files to the GitHub release. The committed executables are the artifacts produced by that workflow; rebuilding with a different MSVC toolset can produce different bytes, so regenerate the committed assets from a successful workflow run.
+The Windows helpers are compiled from the Rust source in [`rust/wallpaper`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/wallpaper) (dependencies pinned in `Cargo.lock`) by [`rust/build-wallpaper.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-wallpaper.ps1). [`rust-toolchain.toml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust-toolchain.toml) pins Rust 1.98.0, and the script remaps local paths and passes `/Brepro` to the MSVC linker so repeated builds with the same MSVC toolset and Windows SDK are byte-for-byte reproducible. [`.github/workflows/native-helpers.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/native-helpers.yml) builds both targets on `windows-latest` with Rust 1.98.0, checks the built bytes against the committed `assets/wallpaper/SHA256SUMS` and `assets/file-picker/file-picker-SHA256SUMS`, runs the build and tests, and uploads the executables plus manifests as workflow artifacts. On `v*` tags it also attaches those files to the GitHub release. The committed executables are the artifacts produced by that workflow; rebuilding with a different MSVC toolset can produce different bytes, so regenerate the committed assets from a successful workflow run.
 
 The npm package embeds the same executables as base64 and includes `assets/wallpaper/SHA256SUMS`. `npm run verify:wallpaper` checks the files before `prepublishOnly` embeds them, and the test suite asserts that both the committed executables and the embedded base64 decode to the hashes below. On a user's machine the selected helper is written under the extension's support directory at `raycast-toolkit/wallpaper/win32-x64.exe` or `win32-arm64.exe`, so its checksum can be checked against this table.
 
@@ -630,6 +671,15 @@ The npm package embeds the same executables as base64 and includes `assets/wallp
 | ----------------- | ------------------------- | ------------------------------------------------------------------ |
 | `win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `ee12f36a3ab410b271c343c05436932883a12bab2b0ecc67929040c7b344b416` |
 | `win32-arm64.exe` | `aarch64-pc-windows-msvc` | `65d5c26b08e01d870cbb200f666183edf76e92283284b2a8ea8eeea10017774c` |
+
+### File picker helper provenance
+
+`Action$.PickFile` uses the system's own picker on both platforms: `/usr/bin/osascript` with the AppKit `NSOpenPanel` bridge on macOS (no bundled binary), and a prebuilt Windows helper on Windows. On Windows the package embeds `file-picker-win32-x64.exe` and `file-picker-win32-arm64.exe`, compiled from [`rust/file-picker`](https://github.com/muhammadrizo-y/raycast-toolkit/tree/main/rust/file-picker) by [`rust/build-file-picker.ps1`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/rust/build-file-picker.ps1) with the same pinned Rust toolchain, path remapping, and `/Brepro` linker flag as the wallpaper helpers. The same [`native-helpers.yml`](https://github.com/muhammadrizo-y/raycast-toolkit/blob/main/.github/workflows/native-helpers.yml) workflow builds, verifies, and releases them. The package includes `assets/file-picker/file-picker-SHA256SUMS`; `npm run verify:file-picker` checks them before publishing, and tests assert that both the committed executables and embedded base64 decode to these hashes. At runtime the selected helper is written under the extension's support directory at `raycast-toolkit/file-picker/file-picker-win32-x64.exe` or `file-picker-win32-arm64.exe`.
+
+| Helper                        | Rust target               | SHA-256                                                            |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| `file-picker-win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `f3c56db859bfcd59522d6f4167e73a22cce788f44cfbaa378c1a9a972ce56957` |
+| `file-picker-win32-arm64.exe` | `aarch64-pc-windows-msvc` | `e400de8cdfb6f0be450c3a07d4ad615f1279f4533e81830e549acae640cbb577` |
 
 ## KeyboardShortcutCommon
 
@@ -674,8 +724,8 @@ npm run build:all # verify helper checksums, re-embed them, and compile with tsc
 npm test
 ```
 
-`npm run build:all` (and `prepublishOnly`) does not rebuild the native helpers: it verifies `assets/wallpaper/win32-*.exe` against `assets/wallpaper/SHA256SUMS`, regenerates the embedded base64 TypeScript from those files, and compiles with `tsc`. `npm run build` runs `tsc` only.
+`npm run build:all` (and `prepublishOnly`) does not rebuild the native helpers: it verifies `assets/wallpaper/win32-*.exe` against `assets/wallpaper/SHA256SUMS` and `assets/file-picker/file-picker-win32-*.exe` against `assets/file-picker/file-picker-SHA256SUMS`, regenerates both embedded base64 TypeScript modules from those files, and compiles with `tsc`. `npm run build` runs `tsc` only.
 
-To rebuild the helpers from Rust source yourself, use Windows with the pinned Rust toolchain (installed automatically by rustup from `rust-toolchain.toml`), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` to compile both targets, regenerate `SHA256SUMS`, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.
+To rebuild the helpers from Rust source yourself, use Windows with the pinned Rust toolchain (installed automatically by rustup from `rust-toolchain.toml`), the MSVC linker, and the ARM64 xwin SDK; run `npm run build:native:wallpaper -- -PrepareArm64Sdk` once to set up the SDK, then `npm run build:wallpaper` and `npm run build:file-picker` to compile both targets, regenerate the manifests, and re-embed. The GitHub Actions workflow is the source of truth for the published helpers.
 
-To release a new version, add its `CHANGELOG.md` section, update the version in `package.json` and `package-lock.json`, commit, and push a matching `v*` tag. The workflow builds and verifies the helpers, creates or updates the GitHub release with the matching changelog section, and attaches the executables and `SHA256SUMS`; publish the package with `npm publish`.
+To release a new version, add its `CHANGELOG.md` section, update the version in `package.json` and `package-lock.json`, commit, and push a matching `v*` tag. The workflow builds and verifies the helpers, creates or updates the GitHub release with the matching changelog section, and attaches the executables and manifests; publish the package with `npm publish`.

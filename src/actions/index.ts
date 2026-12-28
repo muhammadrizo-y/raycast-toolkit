@@ -7,6 +7,7 @@ export type {
 } from "./destructive-action.js";
 export type {
   PasteActionProps,
+  PickFileActionProps,
   ToggleInfoPanelActionProps,
   ToggleLayoutActionProps,
   ZoomActionProps,

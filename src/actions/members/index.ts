@@ -1,5 +1,7 @@
 export { Paste } from "../paste.js";
 export type { PasteActionProps } from "../paste.js";
+export { PickFile } from "../pick-file.js";
+export type { PickFileActionProps } from "../pick-file.js";
 export { ToggleInfoPanel } from "../toggle-info-panel.js";
 export type { ToggleInfoPanelActionProps } from "../toggle-info-panel.js";
 export { ToggleLayout } from "../toggle-layout.js";

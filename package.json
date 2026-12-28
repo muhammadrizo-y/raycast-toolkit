@@ -1,7 +1,7 @@
 {
   "name": "@muhammadrizo-y/raycast-toolkit",
-  "version": "0.2.1",
-  "description": "Reusable components, actions, hooks, icons, keyboard shortcuts, markdown helpers, and wallpaper utilities for Raycast extensions.",
+  "version": "0.3.0",
+  "description": "Reusable components, actions, hooks, icons, keyboard shortcuts, markdown helpers, file picker, and wallpaper utilities for Raycast extensions.",
   "keywords": [
     "raycast",
     "raycast-extension",
@@ -13,6 +13,7 @@
     "icons",
     "keyboard-shortcuts",
     "markdown",
+    "file-picker",
     "wallpaper",
     "typescript"
   ],
@@ -39,8 +40,13 @@
     "verify:wallpaper": "node scripts/wallpaper-checksums.mjs",
     "build:embed:wallpaper": "node scripts/embed-wallpaper.mjs",
     "build:wallpaper": "npm run build:native:wallpaper && npm run checksums:wallpaper && npm run build:embed:wallpaper",
+    "build:native:file-picker": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File rust/build-file-picker.ps1",
+    "checksums:file-picker": "node scripts/file-picker-checksums.mjs --write",
+    "verify:file-picker": "node scripts/file-picker-checksums.mjs",
+    "build:embed:file-picker": "node scripts/embed-file-picker.mjs",
+    "build:file-picker": "npm run build:native:file-picker && npm run checksums:file-picker && npm run build:embed:file-picker",
     "build": "npm run clean && tsc",
-    "build:all": "npm run verify:wallpaper && npm run build:embed:wallpaper && npm run build",
+    "build:all": "npm run verify:wallpaper && npm run verify:file-picker && npm run build:embed:wallpaper && npm run build:embed:file-picker && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build:all && npm run test"
@@ -48,6 +54,7 @@
   "files": [
     "dist",
     "CHANGELOG.md",
+    "assets/file-picker/file-picker-SHA256SUMS",
     "assets/wallpaper/SHA256SUMS"
   ],
   "exports": {
