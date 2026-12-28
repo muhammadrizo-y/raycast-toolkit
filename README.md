@@ -678,8 +678,8 @@ The npm package embeds the same executables as base64 and includes `assets/wallp
 
 | Helper                        | Rust target               | SHA-256                                                            |
 | ----------------------------- | ------------------------- | ------------------------------------------------------------------ |
-| `file-picker-win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `f3c56db859bfcd59522d6f4167e73a22cce788f44cfbaa378c1a9a972ce56957` |
-| `file-picker-win32-arm64.exe` | `aarch64-pc-windows-msvc` | `e400de8cdfb6f0be450c3a07d4ad615f1279f4533e81830e549acae640cbb577` |
+| `file-picker-win32-x64.exe`   | `x86_64-pc-windows-msvc`  | `0d34bb9a2e9cb57ada3c39c000dd5dab114a57e1b7e7c0bb94ba19fb5076b498` |
+| `file-picker-win32-arm64.exe` | `aarch64-pc-windows-msvc` | `a8d64441e43c40a0bed839d19374b2293ebfdf291ca120f5f1b4ae59cd29ad30` |
 
 ## KeyboardShortcutCommon
 
